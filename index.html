@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math to Sound — hear any equation</title>
+<meta name="description" content="Type any math function. Hear what it sounds like. A pure-browser tool that turns equations into audio waveforms with a live spectrum visualizer.">
+<meta name="keywords" content="math to sound, sonification, hear math, function to sound, Fourier, waveform, web audio">
+
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mathtosound.com/">
+<meta property="og:title" content="Math to Sound — hear any equation">
+<meta property="og:description" content="Type any math function. Hear what it sounds like.">
+<meta property="og:image" content="https://mathtosound.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Math to Sound — hear any equation">
+<meta name="twitter:description" content="Type any math function. Hear what it sounds like.">
+<meta name="twitter:image" content="https://mathtosound.com/og.png">
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f9cf9'/%3E%3Cstop offset='50%25' stop-color='%23a78bfa'/%3E%3Cstop offset='100%25' stop-color='%23ff4d8d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0a'/%3E%3Cpath d='M11 32 Q18 12 25 32 T39 32 T55 32' stroke='url(%23g)' stroke-width='7' fill='none' stroke-linecap='round' opacity='0.25'/%3E%3Cpath d='M11 32 Q18 12 25 32 T39 32 T55 32' stroke='url(%23g)' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='7' cy='32' r='3.5' fill='url(%23g)'/%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+
+<script>
+  // Apply theme before paint to avoid FOUC
+  (() => {
+    const saved = localStorage.getItem('m2s-theme');
+    if (saved) document.documentElement.dataset.theme = saved;
+  })();
+</script>
+</head>
+<body>
+
+<!-- SVG sprite: shared gradient defs for brand marks -->
+<svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <linearGradient id="brand-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f9cf9"/>
+      <stop offset="50%" stop-color="#a78bfa"/>
+      <stop offset="100%" stop-color="#ff4d8d"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- Decorative background layer -->
+<div class="bg-decor" aria-hidden="true">
+  <div class="bg-grid"></div>
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+  <div class="bg-orb bg-orb-3"></div>
+  <svg class="bg-wave" viewBox="0 0 1200 200" preserveAspectRatio="none">
+    <path class="bg-wave-path" d="M0,100 Q150,20 300,100 T600,100 T900,100 T1200,100" />
+  </svg>
+</div>
+
+<!-- Navigation -->
+<nav class="nav">
+  <a class="brand" href="/" aria-label="Math to Sound home">
+    <svg class="brand-icon" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M7 16 Q11 5 15 16 T23 16 T31 16" stroke="url(#brand-gradient)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.22"/>
+      <path d="M7 16 Q11 5 15 16 T23 16 T31 16" stroke="url(#brand-gradient)" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <circle cx="3.5" cy="16" r="2.4" fill="url(#brand-gradient)"/>
+    </svg>
+    <span>Math to Sound</span>
+    <span class="badge">v1.0</span>
+  </a>
+  <div class="nav-actions">
+    <a class="nav-link" href="#presets">Presets</a>
+    <a class="nav-link" href="#how">How it works</a>
+    <a class="nav-link" href="https://github.com/vikashpatel24/math-to-sound" aria-label="GitHub repo">
+      <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+        <path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+      </svg>
+    </a>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" fill="currentColor"/>
+        <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/>
+          <line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+          <line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/>
+          <line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/>
+        </g>
+      </svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<header class="hero reveal">
+  <span class="pill">
+    <span class="pulse-dot"></span>
+    Live · runs entirely in your browser
+  </span>
+  <h1 class="hero-title">
+    Every function has<br>a <span class="gradient">sound</span>.
+  </h1>
+  <p class="hero-sub">
+    Type any math equation. Hear what it sounds like.<br>
+    Same data — two senses.
+  </p>
+  <div class="hero-cta">
+    <a href="#app" class="btn btn-primary">▶ Try it now</a>
+    <a href="#how" class="btn btn-ghost">Learn how →</a>
+  </div>
+</header>
+
+<!-- App -->
+<main id="app" class="app reveal">
+  <div class="card card-main">
+    <div class="card-head">
+      <span class="label-strong">f(x)</span>
+      <span class="kbd-hint">Press <kbd>Space</kbd> to play · <kbd>Esc</kbd> to stop</span>
+    </div>
+    <textarea id="expr" spellcheck="false" autocomplete="off">sin(x) + sin(3*x)/3 + sin(5*x)/5</textarea>
+    <div class="err" id="err"></div>
+
+    <div class="action-row">
+      <button class="btn btn-primary btn-play" id="play">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><polygon points="6,4 20,12 6,20" fill="currentColor"/></svg>
+        <span>Play</span>
+      </button>
+      <button class="btn btn-secondary" id="stop">
+        <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="currentColor"/></svg>
+        <span>Stop</span>
+      </button>
+      <button class="btn btn-secondary" id="random" title="Generate random function">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+        <span>Random</span>
+      </button>
+      <button class="btn btn-secondary" id="download">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M5 21h14"/></svg>
+        <span>WAV</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="viz-grid">
+    <div class="card viz-card">
+      <div class="viz-head">
+        <span class="viz-title">Waveform</span>
+        <span class="viz-meta">the shape of your function</span>
+      </div>
+      <canvas id="waveCanvas"></canvas>
+    </div>
+    <div class="card viz-card">
+      <div class="viz-head">
+        <span class="viz-title">Spectrum</span>
+        <span class="viz-meta">live FFT during playback</span>
+      </div>
+      <canvas id="specCanvas"></canvas>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="control">
+      <div class="control-row"><label>Frequency</label><span class="control-val"><span id="freqVal">220</span> Hz</span></div>
+      <input type="range" id="freq" min="40" max="1200" value="220" step="1">
+    </div>
+    <div class="control">
+      <div class="control-row"><label>Volume</label><span class="control-val"><span id="volVal">60</span>%</span></div>
+      <input type="range" id="volume" min="0" max="1" value="0.6" step="0.01">
+    </div>
+    <div class="control">
+      <div class="control-row"><label>Duration</label><span class="control-val" id="durVal">3.0 s</span></div>
+      <div class="duration-options" role="radiogroup" aria-label="Duration">
+        <button class="duration-opt" data-dur="1">1s</button>
+        <button class="duration-opt active" data-dur="3">3s</button>
+        <button class="duration-opt" data-dur="5">5s</button>
+        <button class="duration-opt" data-dur="10">10s</button>
+        <button class="duration-opt" data-dur="30">30s</button>
+        <button class="duration-opt duration-inf" data-dur="inf">
+          <span class="inf-symbol">∞</span> Continuous
+        </button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Presets -->
+<section id="presets" class="section reveal">
+  <div class="section-head">
+    <span class="kicker">26 presets</span>
+    <h2>Start with a sound, then remix it</h2>
+    <p class="section-sub">Click any preset to load it. Edit the equation to make it yours.</p>
+  </div>
+
+  <div class="preset-tabs" role="tablist">
+    <button class="preset-tab active" data-cat="basic">Basic waves</button>
+    <button class="preset-tab" data-cat="harmonic">Harmonic</button>
+    <button class="preset-tab" data-cat="fm">Modulation</button>
+    <button class="preset-tab" data-cat="distort">Distortion</button>
+    <button class="preset-tab" data-cat="exotic">Exotic</button>
+  </div>
+
+  <div class="preset-grid" id="presetGrid"></div>
+</section>
+
+<!-- How it works -->
+<section id="how" class="section reveal">
+  <div class="section-head">
+    <span class="kicker">The technique</span>
+    <h2>How it works</h2>
+  </div>
+
+  <div class="how-grid">
+    <div class="card how-card">
+      <div class="how-num">01</div>
+      <h3>Audio is a function</h3>
+      <p>Sound is just air pressure over time — a 1D signal sampled 44,100 times per second. So any function <code>f(t)</code> can literally <em>be</em> an audio signal.</p>
+      <pre class="code"><code>sample[n] = f(n / sampleRate)</code></pre>
+    </div>
+
+    <div class="card how-card">
+      <div class="how-num">02</div>
+      <h3>The shape is the sound</h3>
+      <p>A pure sine sounds clean. A square wave sounds buzzy because of its sharp edges. Stack sines together and you literally hear them combine — that's what a Fourier series <em>is</em>.</p>
+      <div class="how-compare">
+        <button class="how-play" data-fn="sin(x)">▶ sin(x)</button>
+        <button class="how-play" data-fn="sign(sin(x))">▶ sign(sin(x))</button>
+        <button class="how-play" data-fn="sin(x) + sin(3*x)/3 + sin(5*x)/5">▶ Fourier square</button>
+      </div>
+    </div>
+
+    <div class="card how-card">
+      <div class="how-num">03</div>
+      <h3>Safely parsed, locally played</h3>
+      <p>Your equation is parsed by <a href="https://mathjs.org" target="_blank" rel="noopener">math.js</a> — no <code>eval()</code>, no security holes. Audio is generated by the Web Audio API entirely in your browser. Nothing leaves your device.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <svg class="brand-icon" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M7 16 Q11 5 15 16 T23 16 T31 16" stroke="url(#brand-gradient)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.22"/>
+        <path d="M7 16 Q11 5 15 16 T23 16 T31 16" stroke="url(#brand-gradient)" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <circle cx="3.5" cy="16" r="2.4" fill="url(#brand-gradient)"/>
+      </svg>
+      <span>Math to Sound</span>
+    </div>
+    <div class="footer-meta">
+      Built with the Web Audio API and <a href="https://mathjs.org">math.js</a>.
+      Source on <a href="https://github.com/vikashpatel24/math-to-sound">GitHub</a>.
+    </div>
+    <div class="footer-copy">© 2026 mathtosound.com</div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mathjs@13.0.3/lib/browser/math.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

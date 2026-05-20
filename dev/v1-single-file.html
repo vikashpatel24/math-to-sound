@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math to Sound — hear any equation</title>
+<meta name="description" content="Type any math function. Hear what it sounds like. Pure-browser tool that turns equations into audio waveforms with a live spectrum visualizer.">
+<meta name="keywords" content="math to sound, sonification, math audio, hear math, function to sound, math visualization, Fourier, waveform">
+<meta name="author" content="mathtosound.com">
+
+<!-- Open Graph / Facebook / LinkedIn -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mathtosound.com/">
+<meta property="og:title" content="Math to Sound — hear any equation">
+<meta property="og:description" content="Type any math function. Hear what it sounds like. 26 presets, random generator, WAV download.">
+<meta property="og:image" content="https://mathtosound.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://mathtosound.com/">
+<meta name="twitter:title" content="Math to Sound — hear any equation">
+<meta name="twitter:description" content="Type any math function. Hear what it sounds like.">
+<meta name="twitter:image" content="https://mathtosound.com/og.png">
+
+<!-- Favicon: inline SVG of a waveform -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b0d10'/%3E%3Cpath d='M2 32 Q10 10 18 32 T34 32 T50 32 T66 32' stroke='%235cc8ff' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+
+<style>
+  :root {
+    --bg: #0b0d10;
+    --panel: #14181d;
+    --border: #2a2f37;
+    --text: #e6e8eb;
+    --muted: #8a929c;
+    --accent: #5cc8ff;
+    --accent-2: #ff7ab6;
+    --good: #6cf08f;
+    --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  h1 {
+    margin: 0 0 4px; font-size: 26px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+  }
+  .sub { color: var(--muted); margin-bottom: 20px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  label { color: var(--muted); font-size: 12px; display: block; margin-bottom: 4px; }
+  textarea {
+    width: 100%; min-height: 48px;
+    background: #0a0c0f; color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; font: 15px/1.4 ui-monospace, "JetBrains Mono", Consolas, monospace;
+    resize: vertical;
+  }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  textarea.error { border-color: var(--bad); }
+  .err { color: var(--bad); font-size: 12px; min-height: 16px; margin-top: 4px; font-family: ui-monospace, monospace; }
+  button {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 14px; cursor: pointer; font-size: 14px;
+    transition: all 0.15s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #001520; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: #7ed0ff; color: #001520; }
+  button.danger { color: var(--bad); border-color: #4a2a2a; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .slider { flex: 1; min-width: 160px; }
+  .val { color: var(--accent); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .preset {
+    background: #0a0c0f; border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 999px; font-size: 12px;
+    cursor: pointer; transition: all 0.15s;
+    font-family: ui-monospace, monospace;
+  }
+  .preset:hover { border-color: var(--accent); color: var(--accent); }
+  .preset .name { color: var(--muted); margin-right: 6px; }
+  canvas { display: block; width: 100%; height: 140px; background: #060708; border-radius: 8px; }
+  .canvas-label { color: var(--muted); font-size: 11px; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 4px 0; }
+  details summary:hover { color: var(--accent); }
+  .help { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+  code { background: #0a0c0f; padding: 1px 6px; border-radius: 4px; font-family: ui-monospace, monospace; color: var(--good); }
+</style>
+</head>
+<body>
+  <h1>Math to Sound</h1>
+  <div class="sub">Type any math function of <code>x</code>. We sample it as an audio waveform — same math, two senses.</div>
+
+  <div class="panel">
+    <label>Function f(x) — drives the waveform (x sweeps at the carrier frequency)</label>
+    <textarea id="expr" spellcheck="false">sin(x)</textarea>
+    <div class="err" id="err"></div>
+    <div class="row" style="margin-top: 12px;">
+      <button class="primary" id="play">▶ Play</button>
+      <button id="stop">■ Stop</button>
+      <button id="random">🎲 Random</button>
+      <button id="download">⬇ Download WAV</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <div class="slider">
+        <label>Carrier frequency: <span class="val" id="freqVal">220</span> Hz</label>
+        <input type="range" id="freq" min="40" max="1200" value="220" step="1">
+      </div>
+      <div class="slider">
+        <label>Duration: <span class="val" id="durVal">3.0</span> s</label>
+        <input type="range" id="duration" min="0.3" max="10" value="3" step="0.1">
+      </div>
+      <div class="slider">
+        <label>Volume: <span class="val" id="volVal">60</span>%</label>
+        <input type="range" id="volume" min="0" max="1" value="0.6" step="0.01">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="grid">
+      <div>
+        <div class="canvas-label">Waveform (the function shape)</div>
+        <canvas id="waveCanvas"></canvas>
+      </div>
+      <div>
+        <div class="canvas-label">Live spectrum (during playback)</div>
+        <canvas id="specCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <details open>
+      <summary>Presets — click any to load</summary>
+      <div class="presets" id="presets" style="margin-top: 12px;"></div>
+    </details>
+    <div class="help">
+      Available: <code>sin cos tan asin acos atan</code>, <code>sinh cosh tanh</code>, <code>exp log sqrt abs sign</code>, <code>mod floor ceil round</code>, <code>pi e</code>, and standard operators <code>+ - * / ^ %</code>.
+      The variable <code>x</code> sweeps with phase <code>2π·freq·t</code>. Output is auto-normalized so it never clips.
+    </div>
+  </div>
+
+  <div class="panel">
+    <details>
+      <summary>How it works</summary>
+      <div class="help" style="margin-top: 12px;">
+        <p>Audio is just <strong>air pressure over time</strong> — a 1D signal sampled 44,100 times per second. So any function <code>f(t)</code> can literally <em>be</em> an audio signal:</p>
+        <pre style="background:#0a0c0f;padding:10px;border-radius:6px;overflow-x:auto;color:#5cc8ff;">sample[n] = f(n / sampleRate)</pre>
+        <p>Type <code>sin(x)</code> and you hear a pure tone. Type <code>sign(sin(x))</code> and you hear a buzzy square wave (the harsh "8-bit" sound). Stack sines together and you hear them combine — that's literally what Fourier series <em>are</em>.</p>
+        <p>The math <em>is</em> the audio. The visual on the left is the same data your speakers play.</p>
+      </div>
+    </details>
+  </div>
+
+  <footer style="text-align:center;color:var(--muted);font-size:12px;margin-top:32px;padding:20px 0;border-top:1px solid var(--border);">
+    Built with the Web Audio API + <a href="https://mathjs.org" style="color:var(--accent);">math.js</a> ·
+    <a href="https://github.com/" style="color:var(--accent);">Source on GitHub</a> ·
+    Made by <a href="https://github.com/" style="color:var(--accent);">@vikash</a>
+  </footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mathjs@13.0.3/lib/browser/math.min.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const exprEl = $('expr'), errEl = $('err');
+  const freqEl = $('freq'), durEl = $('duration'), volEl = $('volume');
+  const freqVal = $('freqVal'), durVal = $('durVal'), volVal = $('volVal');
+  const waveCanvas = $('waveCanvas'), specCanvas = $('specCanvas');
+
+  const PRESETS = [
+    ['sine',          'sin(x)'],
+    ['square',        'sign(sin(x))'],
+    ['sawtooth',      '2*((x/(2*pi)) % 1) - 1'],
+    ['triangle',      '2*abs(2*((x/(2*pi)) % 1) - 1) - 1'],
+    ['harmonics',     'sin(x) + sin(2*x)/2 + sin(3*x)/3 + sin(4*x)/4'],
+    ['fourier square','sin(x) + sin(3*x)/3 + sin(5*x)/5 + sin(7*x)/7 + sin(9*x)/9'],
+    ['major chord',   'sin(x) + sin(5*x/4) + sin(3*x/2)'],
+    ['minor chord',   'sin(x) + sin(6*x/5) + sin(3*x/2)'],
+    ['power chord',   'sin(x) + sin(3*x/2) + sin(2*x)'],
+    ['detuned',       'sin(x) + sin(1.01*x) + sin(0.99*x)'],
+    ['FM bell',       'sin(x + 3*sin(2*x))'],
+    ['FM metallic',   'sin(x + 5*sin(x*1.414))'],
+    ['ring mod',      'sin(x) * sin(x*7)'],
+    ['tremolo',       'sin(x) * (1 + 0.6*sin(0.05*x))'],
+    ['vibrato',       'sin(x + 5*sin(0.03*x))'],
+    ['soft clip',     'tanh(4*sin(x))'],
+    ['hard distort',  'tanh(20*sin(x))'],
+    ['half-rectified','max(0, sin(x))'],
+    ['chirp',         'sin(x^1.4)'],
+    ['nested chaos',  'sin(x + sin(2*x + sin(3*x)))'],
+    ['decay',         'sin(x) * exp(-0.0002*x)'],
+    ['gated',         'sin(x) * sign(sin(0.02*x))'],
+    ['sinh(sin)',     'tanh(sinh(sin(x)))'],
+    ['polyrhythm',    'sin(x) + sin(x*1.5) + sin(x*0.75)'],
+    ['organ',         'sin(x) + sin(2*x)/2 + sin(4*x)/4 + sin(8*x)/8'],
+    ['ASMR pulse',    'sin(x) * (sin(0.01*x)^2)'],
+  ];
+
+  const presetsEl = $('presets');
+  PRESETS.forEach(([name, expr]) => {
+    const el = document.createElement('span');
+    el.className = 'preset';
+    el.innerHTML = `<span class="name">${name}</span>${expr}`;
+    el.onclick = () => { exprEl.value = expr; renderWave(); };
+    presetsEl.appendChild(el);
+  });
+
+  // --- Audio state ---
+  let audioCtx = null, source = null, gainNode = null, analyser = null, currentBuffer = null;
+  let animHandle = null;
+
+  function ensureCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function compile(expr) {
+    try {
+      const compiled = math.compile(expr);
+      // Smoke-test it
+      compiled.evaluate({ x: 0, t: 0 });
+      errEl.textContent = '';
+      exprEl.classList.remove('error');
+      return compiled;
+    } catch (e) {
+      errEl.textContent = e.message;
+      exprEl.classList.add('error');
+      return null;
+    }
+  }
+
+  function renderBuffer() {
+    ensureCtx();
+    const expr = exprEl.value.trim();
+    const compiled = compile(expr);
+    if (!compiled) return null;
+
+    const freq = parseFloat(freqEl.value);
+    const duration = parseFloat(durEl.value);
+    const sampleRate = audioCtx.sampleRate;
+    const length = Math.floor(sampleRate * duration);
+    const buffer = audioCtx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    const scope = { x: 0, t: 0 };
+    let maxAbs = 0;
+    for (let i = 0; i < length; i++) {
+      const t = i / sampleRate;
+      scope.t = t;
+      scope.x = 2 * Math.PI * freq * t;
+      let v;
+      try { v = compiled.evaluate(scope); } catch { v = 0; }
+      if (typeof v !== 'number' || !isFinite(v)) v = 0;
+      data[i] = v;
+      const a = Math.abs(v);
+      if (a > maxAbs) maxAbs = a;
+    }
+    if (maxAbs > 0) {
+      for (let i = 0; i < length; i++) data[i] /= maxAbs;
+    }
+    currentBuffer = buffer;
+    drawWaveform(data, freq, sampleRate);
+    return buffer;
+  }
+
+  function play() {
+    const buffer = renderBuffer();
+    if (!buffer) return;
+    stop();
+    source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+
+    gainNode = audioCtx.createGain();
+    gainNode.gain.value = parseFloat(volEl.value);
+
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+
+    source.connect(gainNode).connect(analyser).connect(audioCtx.destination);
+    source.start();
+    source.onended = () => { cancelAnimationFrame(animHandle); };
+    drawSpectrumLoop();
+  }
+
+  function stop() {
+    if (source) { try { source.stop(); } catch {} source.disconnect(); source = null; }
+    if (gainNode) { gainNode.disconnect(); gainNode = null; }
+    if (analyser) { analyser.disconnect(); analyser = null; }
+    cancelAnimationFrame(animHandle);
+    clearCanvas(specCanvas);
+  }
+
+  // --- Drawing ---
+  function fitCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: rect.width, h: rect.height };
+  }
+
+  function clearCanvas(canvas) {
+    const { ctx, w, h } = fitCanvas(canvas);
+    ctx.fillStyle = '#060708';
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  function drawWaveform(data, freq, sampleRate) {
+    const { ctx, w, h } = fitCanvas(waveCanvas);
+    ctx.fillStyle = '#060708';
+    ctx.fillRect(0, 0, w, h);
+    // zero line
+    ctx.strokeStyle = '#1f242b';
+    ctx.beginPath(); ctx.moveTo(0, h/2); ctx.lineTo(w, h/2); ctx.stroke();
+    // Draw only the first few cycles for readability
+    const cyclesToShow = 3;
+    const samples = Math.min(data.length, Math.floor(sampleRate * cyclesToShow / freq));
+    ctx.strokeStyle = '#5cc8ff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < w; i++) {
+      const idx = Math.floor((i / w) * samples);
+      const v = data[idx] || 0;
+      const y = h/2 - v * (h/2 - 6);
+      if (i === 0) ctx.moveTo(i, y); else ctx.lineTo(i, y);
+    }
+    ctx.stroke();
+  }
+
+  function drawSpectrumLoop() {
+    if (!analyser) return;
+    const { ctx, w, h } = fitCanvas(specCanvas);
+    const bins = analyser.frequencyBinCount;
+    const data = new Uint8Array(bins);
+
+    function frame() {
+      if (!analyser) return;
+      analyser.getByteFrequencyData(data);
+      ctx.fillStyle = '#060708';
+      ctx.fillRect(0, 0, w, h);
+      const barW = w / bins * 2.5;
+      let x = 0;
+      for (let i = 0; i < bins; i++) {
+        const v = data[i] / 255;
+        const bh = v * h;
+        const hue = 200 - v * 80; // blue → pink
+        ctx.fillStyle = `hsl(${hue}, 90%, ${30 + v*40}%)`;
+        ctx.fillRect(x, h - bh, barW - 1, bh);
+        x += barW;
+        if (x > w) break;
+      }
+      animHandle = requestAnimationFrame(frame);
+    }
+    frame();
+  }
+
+  // --- Render waveform preview without playing ---
+  function renderWave() {
+    ensureCtx();
+    const expr = exprEl.value.trim();
+    const compiled = compile(expr);
+    if (!compiled) return;
+    const freq = parseFloat(freqEl.value);
+    const sampleRate = 44100;
+    const cyclesToShow = 3;
+    const length = Math.floor(sampleRate * cyclesToShow / freq);
+    const data = new Float32Array(length);
+    let maxAbs = 0;
+    const scope = { x: 0, t: 0 };
+    for (let i = 0; i < length; i++) {
+      const t = i / sampleRate;
+      scope.t = t; scope.x = 2 * Math.PI * freq * t;
+      let v;
+      try { v = compiled.evaluate(scope); } catch { v = 0; }
+      if (typeof v !== 'number' || !isFinite(v)) v = 0;
+      data[i] = v;
+      if (Math.abs(v) > maxAbs) maxAbs = Math.abs(v);
+    }
+    if (maxAbs > 0) for (let i = 0; i < length; i++) data[i] /= maxAbs;
+    drawWaveform(data, freq, sampleRate);
+  }
+
+  // --- Random function generator ---
+  function randomExpr() {
+    const ops = [
+      () => `sin(${term()})`,
+      () => `cos(${term()})`,
+      () => `tanh(${rand(1,5)|0}*sin(${term()}))`,
+      () => `sin(${term()} + ${rand(1,5)|0}*sin(${rand(1,4)|0}*x))`,
+      () => `sin(${term()})*sin(${rand(1,9)|0}*x)`,
+      () => `sign(sin(${term()}))`,
+    ];
+    function term() {
+      const k = (rand(1,5)|0);
+      return `${k}*x`;
+    }
+    function rand(a,b){ return a + Math.random()*(b-a); }
+    const n = 1 + (Math.random() * 3 | 0);
+    const parts = [];
+    for (let i = 0; i < n; i++) parts.push(ops[Math.random()*ops.length|0]());
+    let expr = parts.join(' + ');
+    if (Math.random() < 0.4) expr = `tanh(${expr})`;
+    return expr;
+  }
+
+  // --- WAV download ---
+  function downloadWav() {
+    const buffer = renderBuffer();
+    if (!buffer) return;
+    const wav = bufferToWav(buffer);
+    const blob = new Blob([wav], { type: 'audio/wav' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `math-sound-${Date.now()}.wav`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function bufferToWav(buffer) {
+    const numCh = buffer.numberOfChannels;
+    const len = buffer.length * numCh * 2 + 44;
+    const ab = new ArrayBuffer(len);
+    const view = new DataView(ab);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off+i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, len - 8, true);
+    writeStr(8, 'WAVE'); writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, numCh, true);
+    view.setUint32(24, buffer.sampleRate, true);
+    view.setUint32(28, buffer.sampleRate * numCh * 2, true);
+    view.setUint16(32, numCh * 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, buffer.length * numCh * 2, true);
+    let off = 44;
+    const chans = [];
+    for (let c = 0; c < numCh; c++) chans.push(buffer.getChannelData(c));
+    for (let i = 0; i < buffer.length; i++) {
+      for (let c = 0; c < numCh; c++) {
+        let s = Math.max(-1, Math.min(1, chans[c][i]));
+        view.setInt16(off, s * 0x7fff, true);
+        off += 2;
+      }
+    }
+    return ab;
+  }
+
+  // --- Wire up ---
+  $('play').onclick = play;
+  $('stop').onclick = stop;
+  $('random').onclick = () => { exprEl.value = randomExpr(); renderWave(); };
+  $('download').onclick = downloadWav;
+
+  const updateLabels = () => {
+    freqVal.textContent = freqEl.value;
+    durVal.textContent  = parseFloat(durEl.value).toFixed(1);
+    volVal.textContent  = Math.round(parseFloat(volEl.value) * 100);
+  };
+  [freqEl, durEl, volEl].forEach(el => el.oninput = () => { updateLabels(); if (el !== volEl) renderWave(); if (gainNode && el === volEl) gainNode.gain.value = parseFloat(volEl.value); });
+  exprEl.oninput = renderWave;
+  updateLabels();
+  renderWave();
+
+  // Keyboard: space to play, escape to stop
+  document.addEventListener('keydown', (e) => {
+    if (e.target === exprEl) return;
+    if (e.code === 'Space') { e.preventDefault(); play(); }
+    if (e.code === 'Escape') stop();
+  });
+})();
+</script>
+</body>
+</html>
