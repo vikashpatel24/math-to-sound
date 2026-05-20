@@ -10,12 +10,29 @@ A pure-browser tool that turns mathematical equations into audio waveforms. Same
 
 ## What it does
 
-- **Type any function** of `x` (e.g. `sin(x) + sin(3x)/3`) and play it as audio
-- **26 presets** spanning sine, square, sawtooth, Fourier series, FM synthesis, chords, distortion, chaos
-- **Random generator** — discover new sounds by composing random math
-- **Live visualizer** — see the waveform shape + real-time spectrum during playback
-- **WAV download** — export any function as a `.wav` file
-- **Zero backend** — runs entirely in your browser, no signup, no server
+- **Type any function** of `x` and play it as audio. The math literally is the sound.
+- **117 curated presets** across 15 categories — including a 20-preset ASMR library tuned for tingles, sleep, and focus.
+- **Stereo / parametric mode** — type a second function for the right channel. Lissajous-style audio.
+- **ADSR envelope** — attack / decay / sustain / release sliders shape each note.
+- **Sequencer** — string functions into a melody. Each note has its own equation, frequency, and duration.
+- **Recording** — capture playback with the MediaRecorder API. Downloads as `.webm` / `.ogg` / `.m4a`.
+- **Shareable URLs** — every function, frequency, duration, and ADSR setting encoded in the URL. Just copy and paste the link.
+- **Live visualizer** — waveform shape + real-time spectrum during playback.
+- **WAV download** — export any function as a `.wav` file.
+- **Random generator** — discover new sounds by composing random math.
+- **Dark + light themes** — toggle in the nav.
+- **Infinite playback mode** — click-free looped buffer for continuous ambient.
+- **PWA** — installable. Works offline after the first visit.
+- **Zero backend** — runs entirely in your browser. No signup, no server, no tracking.
+
+## Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| <kbd>Space</kbd> | Play |
+| <kbd>Esc</kbd> | Stop |
+| <kbd>R</kbd> | Random function |
+| <kbd>/</kbd> | Focus preset search |
 
 ## How it works
 
@@ -60,11 +77,17 @@ See [DEPLOY.md](./DEPLOY.md) for one-click deployment to Vercel, Netlify, or Git
 
 ```
 .
-├── index.html       ← markup (hero, app, presets, how-it-works, footer)
+├── index.html       ← markup (hero, app, presets, sequencer, how-it-works, footer)
 ├── style.css        ← design system: dark + light themes, animations
-├── app.js           ← audio engine, theme toggle, scroll reveal
+├── app.js           ← audio engine (stereo + ADSR), sequencer, recording, URL state, theme, scroll reveal
+├── presets.js       ← 117-preset library across 15 categories (ASMR centerpiece)
+├── manifest.json    ← PWA app manifest
+├── sw.js            ← service worker (cache-first offline support)
+├── icon.svg         ← editable source for PWA icons
+├── icon-192.png     ← PWA icon 192×192
+├── icon-512.png     ← PWA icon 512×512
 ├── og.png           ← OpenGraph share image (1200×630)
-├── og.svg           ← source for og.png
+├── og.svg           ← editable source for og.png
 ├── robots.txt       ← search crawler permissions
 ├── sitemap.xml      ← URL list for search engines
 ├── vercel.json      ← deployment & cache headers

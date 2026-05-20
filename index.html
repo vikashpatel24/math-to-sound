@@ -27,6 +27,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0a0b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Math to Sound">
 
 <script>
   // Apply theme before paint to avoid FOUC
@@ -119,10 +124,17 @@
 <main id="app" class="app reveal">
   <div class="card card-main">
     <div class="card-head">
-      <span class="label-strong">f(x)</span>
-      <span class="kbd-hint">Press <kbd>Space</kbd> to play · <kbd>Esc</kbd> to stop</span>
+      <span class="label-strong" id="exprLabel">f(x)</span>
+      <div class="mode-toggle" role="radiogroup" aria-label="Channels">
+        <button class="mode-opt active" data-mode="mono">Mono</button>
+        <button class="mode-opt" data-mode="stereo">Stereo</button>
+      </div>
     </div>
     <textarea id="expr" spellcheck="false" autocomplete="off">sin(x) + sin(3*x)/3 + sin(5*x)/5</textarea>
+    <div class="stereo-right" id="stereoRight" hidden>
+      <div class="card-head" style="margin-top:14px"><span class="label-strong">g(x) — right channel</span></div>
+      <textarea id="exprR" spellcheck="false" autocomplete="off">sin(x) + sin(3.01*x)/3 + sin(5.01*x)/5</textarea>
+    </div>
     <div class="err" id="err"></div>
 
     <div class="action-row">
@@ -138,11 +150,20 @@
         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
         <span>Random</span>
       </button>
+      <button class="btn btn-secondary" id="record" title="Record audio">
+        <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="#f87171"/></svg>
+        <span>Record</span>
+      </button>
+      <button class="btn btn-secondary" id="share" title="Copy shareable link">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span>Share</span>
+      </button>
       <button class="btn btn-secondary" id="download">
         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M5 21h14"/></svg>
         <span>WAV</span>
       </button>
     </div>
+    <div class="kbd-hint" style="margin-top:10px"><kbd>Space</kbd> play · <kbd>Esc</kbd> stop · <kbd>R</kbd> random</div>
   </div>
 
   <div class="viz-grid">
@@ -185,25 +206,75 @@
       </div>
     </div>
   </div>
+
+  <details class="card advanced">
+    <summary>
+      <span class="label-strong">Envelope (ADSR)</span>
+      <span class="kbd-hint">shape the note · subtle by default</span>
+    </summary>
+    <div class="adsr-grid">
+      <div class="control">
+        <div class="control-row"><label>Attack</label><span class="control-val" id="attackVal">0.02 s</span></div>
+        <input type="range" id="attack" min="0" max="2" value="0.02" step="0.01">
+      </div>
+      <div class="control">
+        <div class="control-row"><label>Decay</label><span class="control-val" id="decayVal">0.10 s</span></div>
+        <input type="range" id="decay" min="0" max="2" value="0.10" step="0.01">
+      </div>
+      <div class="control">
+        <div class="control-row"><label>Sustain</label><span class="control-val" id="sustainVal">100%</span></div>
+        <input type="range" id="sustain" min="0" max="1" value="1.0" step="0.01">
+      </div>
+      <div class="control">
+        <div class="control-row"><label>Release</label><span class="control-val" id="releaseVal">0.10 s</span></div>
+        <input type="range" id="release" min="0" max="3" value="0.10" step="0.01">
+      </div>
+    </div>
+    <div class="kbd-hint" style="margin-top:8px">Envelope only applies to finite (non-continuous) playback.</div>
+  </details>
 </main>
 
 <!-- Presets -->
 <section id="presets" class="section reveal">
   <div class="section-head">
-    <span class="kicker">26 presets</span>
+    <span class="kicker"><span id="presetCount">117</span> presets · ASMR library</span>
     <h2>Start with a sound, then remix it</h2>
-    <p class="section-sub">Click any preset to load it. Edit the equation to make it yours.</p>
+    <p class="section-sub">Click any preset to load and auto-play. Each one comes pre-tuned with a suggested frequency and duration — ready to listen.</p>
   </div>
 
-  <div class="preset-tabs" role="tablist">
-    <button class="preset-tab active" data-cat="basic">Basic waves</button>
-    <button class="preset-tab" data-cat="harmonic">Harmonic</button>
-    <button class="preset-tab" data-cat="fm">Modulation</button>
-    <button class="preset-tab" data-cat="distort">Distortion</button>
-    <button class="preset-tab" data-cat="exotic">Exotic</button>
+  <div class="preset-search-wrap">
+    <svg viewBox="0 0 24 24" width="16" height="16" class="search-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input id="presetSearch" type="search" class="preset-search" placeholder="Search 117 presets by name or formula…" autocomplete="off">
+    <kbd class="search-kbd">/</kbd>
   </div>
 
+  <div class="preset-tabs" id="presetTabs" role="tablist"></div>
   <div class="preset-grid" id="presetGrid"></div>
+  <div class="preset-empty" id="presetEmpty" hidden>No presets match. Try a different search term.</div>
+</section>
+
+<!-- Sequencer -->
+<section id="sequencer" class="section reveal">
+  <div class="section-head">
+    <span class="kicker">Sequencer</span>
+    <h2>String functions into a melody</h2>
+    <p class="section-sub">Add notes, each with its own function, frequency, and duration. Play them in sequence as one continuous sound.</p>
+  </div>
+
+  <div class="card seq-card">
+    <div class="seq-list" id="seqList"></div>
+    <div class="seq-actions">
+      <button class="btn btn-secondary" id="seqAdd">+ Add note from current</button>
+      <button class="btn btn-secondary" id="seqClear">Clear</button>
+      <button class="btn btn-primary" id="seqPlay">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><polygon points="6,4 20,12 6,20" fill="currentColor"/></svg>
+        <span>Play sequence</span>
+      </button>
+    </div>
+    <div class="kbd-hint" style="margin-top:12px">Click <strong>+ Add note from current</strong> to capture whatever's in the player above. Notes play in order, top to bottom.</div>
+  </div>
 </section>
 
 <!-- How it works -->
@@ -260,6 +331,7 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/mathjs@13.0.3/lib/browser/math.min.js"></script>
+<script src="presets.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
